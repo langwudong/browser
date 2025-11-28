@@ -114,11 +114,7 @@ struct Index {
 
   // 判断用户输入的内容是否为网址
   private checkContent(content: string) {
-    if (content.endsWith(".com") || content.endsWith(".cn") || content.endsWith(".tv")) {
-      return true
-    } else {
-      return false
-    }
+    return content.startsWith("http://") || content.startsWith("https://")
   }
 
   onSearched() {
