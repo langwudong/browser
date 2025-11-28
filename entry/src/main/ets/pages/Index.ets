@@ -114,11 +114,7 @@ struct Index {
 
   // 判断用户输入的内容是否为网址
   private checkContent(content: string) {
-    if (content.endsWith(".com") || content.endsWith(".cn") || content.endsWith(".tv")) {
-      return true
-    } else {
-      return false
-    }
+    return content.startsWith("http://") || content.startsWith("https://")
   }
 
   onSearched() {
@@ -254,20 +250,20 @@ struct Index {
         .margin({ top: 5 })
         .layoutWeight(1)
       // 遮罩层
-      if (this.isShowMask) {
-        Column()
-          .width("100%")
-          .height("100%")
-          .position({ x: 0, y: 0 })
-          .backgroundColor('rgba(0,0,0,0.3)')
-          .onClick(() => {
-            // 点击外部区域时收起软键盘
-            this.isShowMask = false;
-            // 收起软键盘
-            this.inputMethodController.stopInputSession()
-          })
-          .zIndex(2)
-      }
+      // if (this.isShowMask) {
+      //   Column()
+      //     .width("100%")
+      //     .height("100%")
+      //     .position({ x: 0, y: 0 })
+      //     .backgroundColor('rgba(0,0,0,0.3)')
+      //     .onClick(() => {
+      //       // 点击外部区域时收起软键盘
+      //       this.isShowMask = false;
+      //       // 收起软键盘
+      //       this.inputMethodController.stopInputSession()
+      //     })
+      //     .zIndex(2)
+      // }
     }
     .width("100%")
     .height("100%")
