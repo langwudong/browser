@@ -2,30 +2,43 @@ import History from '../common/bean/History'
 import { HistoryGroup } from '../common/constants/CommonConstants'
 import HistoryItem from './HistoryItem'
 
+// 每次打开弹窗时生成快照，避免新记录插入后改变已渲染行的索引。
+class HistoryDataSource<T extends Object> implements IDataSource {
+  private items: T[]
+
+  constructor(items: T[]) {
+    this.items = items
+  }
+
+  totalCount(): number {
+    return this.items.length
+  }
+
+  getData(index: number): T {
+    return this.items[index]
+  }
+
+  registerDataChangeListener(_listener: DataChangeListener): void {}
+
+  unregisterDataChangeListener(_listener: DataChangeListener): void {}
+}
+
 @CustomDialog
 export default struct PagesDialog {
   @Consume("historyMap") historyMap: Map<string, History[]>
   @Consume("pagesDialogShowed") @Watch("onClicked") isClicked: boolean
 
-  @State historyGroups: HistoryGroup[] = []
+  private historyGroups: HistoryDataSource<HistoryGroup> = new HistoryDataSource<HistoryGroup>([])
+  private swipedHistories: Set<History> = new Set<History>()
 
   dialogController: CustomDialogController
 
-  async aboutToAppear() {
-    await this.loadHistoryData()
-  }
-
-  async loadHistoryData() {
-    try {
-      this.historyGroups = []
-      this.historyGroups = Array.from(this.historyMap.entries()).map((item) => ({
-        date: item[0],
-        histories: item[1]
-      } as HistoryGroup))
-      console.info("成功加载历史记录")
-    } catch (error) {
-      console.error('加载历史数据异常:', error)
-    }
+  aboutToAppear(): void {
+    const groups: HistoryGroup[] = []
+    this.historyMap.forEach((histories: History[], date: string) => {
+      groups.push({ date: date, histories: histories.slice() } as HistoryGroup)
+    })
+    this.historyGroups = new HistoryDataSource<HistoryGroup>(groups)
   }
 
   formatted(date: string) {
@@ -73,15 +86,15 @@ export default struct PagesDialog {
         .fontSize(15)
         .margin({top: 20, bottom: 20})
       List() {
-        ForEach(this.historyGroups, (group: HistoryGroup) => {
+        LazyForEach(this.historyGroups, (group: HistoryGroup) => {
           ListItemGroup({header: this.ListGroupHeader(group.date)}) {
-            ForEach(group.histories, (history: History) => {
+            LazyForEach(new HistoryDataSource<History>(group.histories), (history: History) => {
               ListItem() {
-                HistoryItem({ title: history.title, url: history.url })
+                HistoryItem({ history: history, swipedHistories: this.swipedHistories })
               }
-            })
+            }, (_history: History, index: number) => `${group.date}_${index}`)
           }
-        })
+        }, (group: HistoryGroup) => group.date)
       }
       // 合适的高度保证所有记录都能显示完整
       .height("90%")
