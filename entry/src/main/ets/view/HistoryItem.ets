@@ -1,10 +1,10 @@
 import webview from '@ohos.web.webview'
+import History from '../common/bean/History'
 
 @Component
 export default struct HistoryItem {
-  @State title: string = ""
-  @State url: string = ""
-  @State translateX: number = 0
+  history: History = new History("", "", "")
+  swipedHistories: Set<History> = new Set<History>()
   @State deleteIcon: Resource = $r("app.media.trash_icon")
   @State showDeleteIcon: boolean = false
 
@@ -12,11 +12,15 @@ export default struct HistoryItem {
   @Consume("webIsSearched") isSearched: boolean
   @Consume webviewController: webview.WebviewController
 
+  aboutToAppear(): void {
+    this.showDeleteIcon = this.swipedHistories.has(this.history)
+  }
+
   build() {
     Row() {
       Button({ type: ButtonType.Normal }) {
         Column() {
-          Text(this.title === ""? this.url : this.title)
+          Text(this.history.title === ""? this.history.url : this.history.title)
             .width("100%")
             .margin({ top: 5 })
             .fontSize(15)
@@ -24,7 +28,7 @@ export default struct HistoryItem {
             .textAlign(TextAlign.Start)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .maxLines(1)
-          Text(this.url)
+          Text(this.history.url)
             .width("100%")
             .margin({ top: 5 })
             .fontSize(10)
@@ -43,7 +47,7 @@ export default struct HistoryItem {
       .onClick(() => {
         this.isClicked = ! this.isClicked
         this.isSearched = true
-        this.webviewController.loadUrl(this.url)
+        this.webviewController.loadUrl(this.history.url)
       })
 
       if (this.showDeleteIcon) {
@@ -58,13 +62,13 @@ export default struct HistoryItem {
         .margin({ right: 15 })
         .backgroundColor("#00000000")
         .onClick(() => {
-          console.log('删除项目:', this.title)
+          console.log('删除项目:', this.history.title)
         })
       }
     }
     .justifyContent(FlexAlign.SpaceBetween)
     .width('100%')
-    .offset({ x: this.translateX })
+    .offset({ x: this.showDeleteIcon ? -80 : 0 })
     .gesture(
       SwipeGesture({
         direction: SwipeDirection.Horizontal,
@@ -72,11 +76,11 @@ export default struct HistoryItem {
       .onAction((event: GestureEvent) => {
         if (event.offsetX < -30) {
           // 向左滑动显示删除按钮
-          this.translateX = -80
+          this.swipedHistories.add(this.history)
           this.showDeleteIcon = true
         } else if (event.offsetX > 30) {
           // 向右滑动隐藏删除按钮
-          this.translateX = 0
+          this.swipedHistories.delete(this.history)
           this.showDeleteIcon = false
         }
       })
